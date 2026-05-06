@@ -1,0 +1,583 @@
+================================================================================
+                        DATABASE STRUCTURE DOCUMENTATION
+                           PROJECT: IGA Network Platform
+================================================================================
+
+This document provides a comprehensive overview of the database schema, including
+all tables, their columns, relationships, and data types.
+
+================================================================================
+                              CORE TABLES
+================================================================================
+
+1. USERS TABLE
+─────────────────────────────────────────────────────────────────────────────
+Purpose: Stores user account information for all platform users
+Columns:
+  • id (BIGINT, Primary Key)
+  • first_name (VARCHAR, Nullable) - User's first name
+  • last_name (VARCHAR, Nullable) - User's last name
+  • email (VARCHAR, Unique) - User's unique email address
+  • password (VARCHAR) - Hashed password
+  • role (ENUM) - User role: STUDENT, TEACHER, RESEARCHER, ADMIN
+  • status (ENUM) - Account status: PENDING, ACTIVE, DISABLED, BLOCKED
+  • email_verified (BOOLEAN) - Email verification status
+  • email_verification_token (VARCHAR, Nullable) - Token for email verification
+  • password_reset_token (VARCHAR, Nullable) - Token for password reset
+  • password_reset_expires_at (TIMESTAMP, Nullable) - Password reset expiration
+  • created_at (TIMESTAMP) - Record creation timestamp
+  • updated_at (TIMESTAMP) - Record update timestamp
+
+Relationships:
+  ├─ Has One: Profile (1:1 relationship)
+  ├─ Has Many: Posts (1:N as author_id)
+  ├─ Has Many: Comments (1:N as author_id)
+  ├─ Has Many: Likes (1:N)
+  ├─ Has Many: Follows (1:N as follower_id)
+  ├─ Has Many: Follows (1:N as following_id)
+  ├─ Has Many: Connections (1:N as sender_id)
+  ├─ Has Many: Connections (1:N as receiver_id)
+  ├─ Has Many: Notifications (1:N)
+  ├─ Has Many: Projects (1:N as owner_id)
+  ├─ Has Many: ProjectMemberships (1:N)
+  ├─ Has Many: ChatMessages (1:N as sender_id)
+  ├─ Has Many: Reports (1:N as reporter_id)
+  └─ Has Many: ProjectTasks (1:N as assigned_to)
+
+
+2. PROFILES TABLE
+─────────────────────────────────────────────────────────────────────────────
+Purpose: Extends user information with detailed profile data
+Columns:
+  • id (BIGINT, Primary Key)
+  • user_id (BIGINT, Foreign Key) → users.id (CASCADE DELETE)
+  • photo_url (VARCHAR, Nullable) - URL to user's profile photo
+  • institution (VARCHAR, Nullable) - User's affiliated institution
+  • field (VARCHAR, Nullable) - Field of study/expertise
+  • study_level (VARCHAR, Nullable) - Educational level
+  • department (VARCHAR, Nullable) - Department affiliation
+  • laboratory (VARCHAR, Nullable) - Laboratory affiliation
+  • biography (TEXT, Nullable) - User's biography
+  • linkedin_url (VARCHAR, Nullable) - LinkedIn profile URL
+  • github_url (VARCHAR, Nullable) - GitHub profile URL
+  • website_url (VARCHAR, Nullable) - Personal website URL
+  • created_at (TIMESTAMP) - Record creation timestamp
+  • updated_at (TIMESTAMP) - Record update timestamp
+
+Relationships:
+  ├─ Belongs To: User (N:1)
+  ├─ Has Many: Skills (1:N)
+  ├─ Has Many: Certifications (1:N)
+  ├─ Has Many: Experiences (1:N)
+  └─ Has Many: Publications (1:N)
+
+
+================================================================================
+                          CONTENT TABLES
+================================================================================
+
+3. POSTS TABLE
+─────────────────────────────────────────────────────────────────────────────
+Purpose: Stores user-generated posts and articles
+Columns:
+  • id (BIGINT, Primary Key)
+  • author_id (BIGINT, Foreign Key) → users.id (CASCADE DELETE)
+  • content (TEXT, Nullable) - Main post content
+  • file_url (VARCHAR, Nullable) - URL to attached file
+  • link_url (VARCHAR, Nullable) - External link URL
+  • type (ENUM) - Post type: GENERAL, UNIVERSITY_PROJECT, SCIENTIFIC_ARTICLE
+  • created_at (TIMESTAMP) - Post creation timestamp
+  • updated_at (TIMESTAMP) - Post update timestamp
+
+Relationships:
+  ├─ Belongs To: User (N:1 as author)
+  ├─ Has Many: Comments (1:N)
+  └─ Has Many: Likes (1:N)
+
+
+4. COMMENTS TABLE
+─────────────────────────────────────────────────────────────────────────────
+Purpose: Stores comments on posts
+Columns:
+  • id (BIGINT, Primary Key)
+  • post_id (BIGINT, Foreign Key) → posts.id (CASCADE DELETE)
+  • author_id (BIGINT, Foreign Key) → users.id (CASCADE DELETE)
+  • content (VARCHAR, Max 1000 chars) - Comment text
+  • created_at (TIMESTAMP) - Comment creation timestamp
+  • updated_at (TIMESTAMP) - Comment update timestamp
+
+Relationships:
+  ├─ Belongs To: Post (N:1)
+  └─ Belongs To: User (N:1 as author)
+
+
+5. LIKES TABLE
+─────────────────────────────────────────────────────────────────────────────
+Purpose: Tracks user likes on posts
+Columns:
+  • id (BIGINT, Primary Key)
+  • user_id (BIGINT, Foreign Key) → users.id (CASCADE DELETE)
+  • post_id (BIGINT, Foreign Key) → posts.id (CASCADE DELETE)
+  • created_at (TIMESTAMP) - Like timestamp
+  • updated_at (TIMESTAMP) - Update timestamp
+  • Unique Constraint: (user_id, post_id) - Prevents duplicate likes
+
+Relationships:
+  ├─ Belongs To: User (N:1)
+  └─ Belongs To: Post (N:1)
+
+
+================================================================================
+                          PROFILE EXTENSIONS
+================================================================================
+
+6. SKILLS TABLE
+─────────────────────────────────────────────────────────────────────────────
+Purpose: Stores user skills and expertise areas
+Columns:
+  • id (BIGINT, Primary Key)
+  • profile_id (BIGINT, Foreign Key) → profiles.id (CASCADE DELETE)
+  • name (VARCHAR) - Skill name (e.g., "Python", "Machine Learning")
+  • level (VARCHAR) - Skill proficiency: Beginner, Intermediate, Expert
+  • created_at (TIMESTAMP) - Record creation timestamp
+  • updated_at (TIMESTAMP) - Record update timestamp
+
+Relationships:
+  └─ Belongs To: Profile (N:1)
+
+
+7. CERTIFICATIONS TABLE
+─────────────────────────────────────────────────────────────────────────────
+Purpose: Stores user certifications and credentials
+Columns:
+  • id (BIGINT, Primary Key)
+  • profile_id (BIGINT, Foreign Key) → profiles.id (CASCADE DELETE)
+  • title (VARCHAR) - Certification title
+  • issuing_organization (VARCHAR) - Organization that issued the certification
+  • issue_date (DATE, Nullable) - Date certification was issued
+  • expiry_date (DATE, Nullable) - Certificate expiration date
+  • credential_id (VARCHAR, Nullable) - Unique credential identifier
+  • credential_url (VARCHAR, Nullable) - URL to verify credential
+  • description (TEXT, Nullable) - Description of the certification
+  • created_at (TIMESTAMP) - Record creation timestamp
+  • updated_at (TIMESTAMP) - Record update timestamp
+
+Relationships:
+  └─ Belongs To: Profile (N:1)
+
+
+8. EXPERIENCES TABLE
+─────────────────────────────────────────────────────────────────────────────
+Purpose: Stores user work and research experiences
+Columns:
+  • id (BIGINT, Primary Key)
+  • profile_id (BIGINT, Foreign Key) → profiles.id (CASCADE DELETE)
+  • title (VARCHAR) - Position/role title
+  • organization (VARCHAR) - Organization name
+  • location (VARCHAR, Nullable) - Work location
+  • start_date (DATE) - Experience start date
+  • end_date (DATE, Nullable) - Experience end date
+  • is_current (BOOLEAN) - Is this current experience
+  • type (ENUM) - Experience type: INTERNSHIP, TEACHING, RESEARCH, OTHER
+  • duration (VARCHAR, Nullable) - Duration string
+  • description (TEXT, Nullable) - Experience description
+  • created_at (TIMESTAMP) - Record creation timestamp
+  • updated_at (TIMESTAMP) - Record update timestamp
+
+Relationships:
+  └─ Belongs To: Profile (N:1)
+
+
+9. PUBLICATIONS TABLE
+─────────────────────────────────────────────────────────────────────────────
+Purpose: Stores user scholarly publications and research outputs
+Columns:
+  • id (BIGINT, Primary Key)
+  • profile_id (BIGINT, Foreign Key) → profiles.id (CASCADE DELETE)
+  • title (VARCHAR) - Publication title
+  • publisher (VARCHAR, Nullable) - Publishing organization
+  • publication_date (DATE, Nullable) - Publication date
+  • description (TEXT, Nullable) - Publication description/abstract
+  • link (VARCHAR, Nullable) - Link to publication
+  • created_at (TIMESTAMP) - Record creation timestamp
+  • updated_at (TIMESTAMP) - Record update timestamp
+
+Relationships:
+  └─ Belongs To: Profile (N:1)
+
+
+================================================================================
+                        NETWORKING TABLES
+================================================================================
+
+10. FOLLOWS TABLE
+─────────────────────────────────────────────────────────────────────────────
+Purpose: Tracks user follows (similar to social media following)
+Columns:
+  • id (BIGINT, Primary Key)
+  • follower_id (BIGINT, Foreign Key) → users.id (CASCADE DELETE)
+  • following_id (BIGINT, Foreign Key) → users.id (CASCADE DELETE)
+  • created_at (TIMESTAMP) - Follow timestamp
+  • updated_at (TIMESTAMP) - Update timestamp
+  • Unique Constraint: (follower_id, following_id) - Each user can follow another once
+
+Relationships:
+  ├─ Belongs To: User (N:1 as follower)
+  └─ Belongs To: User (N:1 as following)
+
+
+11. CONNECTIONS TABLE
+─────────────────────────────────────────────────────────────────────────────
+Purpose: Manages user connection requests and relationships
+Columns:
+  • id (BIGINT, Primary Key)
+  • sender_id (BIGINT, Foreign Key) → users.id (CASCADE DELETE)
+  • receiver_id (BIGINT, Foreign Key) → users.id (CASCADE DELETE)
+  • status (ENUM) - Request status: PENDING, ACCEPTED, REJECTED
+  • created_at (TIMESTAMP) - Request creation timestamp
+  • updated_at (TIMESTAMP) - Request update timestamp
+  • Unique Constraint: (sender_id, receiver_id) - Only one connection per pair
+
+Relationships:
+  ├─ Belongs To: User (N:1 as sender)
+  └─ Belongs To: User (N:1 as receiver)
+
+
+================================================================================
+                       COMMUNICATION TABLES
+================================================================================
+
+12. NOTIFICATIONS TABLE
+─────────────────────────────────────────────────────────────────────────────
+Purpose: Stores user notifications and alerts
+Columns:
+  • id (BIGINT, Primary Key)
+  • user_id (BIGINT, Foreign Key) → users.id (CASCADE DELETE)
+  • type (ENUM) - Notification type:
+      - CONNECTION_REQUEST: New connection request
+      - CONNECTION_ACCEPTED: Connection request accepted
+      - POST_LIKED: Post was liked
+      - POST_COMMENTED: Comment on post
+      - PROJECT_INVITATION: Project invitation
+      - PROJECT_JOIN_REQUEST: Request to join project
+      - PROJECT_JOIN_ACCEPTED: Project join accepted
+      - PROJECT_JOIN_REJECTED: Project join rejected
+      - PROJECT_NEW_MESSAGE: New project message
+      - DIRECT_MESSAGE_RECEIVED: Direct message
+      - ACCOUNT_VALIDATED: Account approved
+      - ACCOUNT_REJECTED: Account rejected
+  • message (VARCHAR, Nullable) - Notification message
+  • reference_id (BIGINT, Nullable) - ID of related entity
+  • reference_type (VARCHAR, Nullable) - Type of related entity
+  • data (JSON, Nullable) - Additional notification data
+  • is_read (BOOLEAN) - Read status
+  • created_at (TIMESTAMP) - Notification timestamp
+  • updated_at (TIMESTAMP) - Update timestamp
+
+Relationships:
+  └─ Belongs To: User (N:1)
+
+
+13. CHANNELS TABLE
+─────────────────────────────────────────────────────────────────────────────
+Purpose: Stores chat channels for group communication
+Columns:
+  • id (BIGINT, Primary Key)
+  • name (VARCHAR) - Channel name
+  • slug (VARCHAR, Unique) - URL-friendly channel identifier
+  • description (VARCHAR, Nullable) - Channel description
+  • is_private (BOOLEAN) - Privacy setting
+  • created_at (TIMESTAMP) - Channel creation timestamp
+  • updated_at (TIMESTAMP) - Channel update timestamp
+
+Relationships:
+  └─ Has Many: ChatMessages (1:N)
+
+
+14. CHAT_MESSAGES TABLE
+─────────────────────────────────────────────────────────────────────────────
+Purpose: Stores chat messages in channels
+Columns:
+  • id (BIGINT, Primary Key)
+  • channel_id (BIGINT, Foreign Key) → channels.id (CASCADE DELETE)
+  • sender_id (BIGINT, Foreign Key) → users.id (CASCADE DELETE)
+  • content (TEXT) - Message content
+  • file_url (VARCHAR, Nullable) - Attached file URL
+  • created_at (TIMESTAMP) - Message timestamp
+  • updated_at (TIMESTAMP) - Update timestamp
+
+Relationships:
+  ├─ Belongs To: Channel (N:1)
+  └─ Belongs To: User (N:1 as sender)
+
+
+================================================================================
+                        PROJECT MANAGEMENT TABLES
+================================================================================
+
+15. PROJECTS TABLE
+─────────────────────────────────────────────────────────────────────────────
+Purpose: Stores project information and details
+Columns:
+  • id (BIGINT, Primary Key)
+  • owner_id (BIGINT, Foreign Key) → users.id (CASCADE DELETE)
+  • title (VARCHAR) - Project title
+  • description (TEXT) - Project description
+  • objectives (TEXT, Nullable) - Project objectives
+  • type (VARCHAR) - Project type: ACADEMIC, RESEARCH, UNIVERSITY, PERSONAL
+  • status (VARCHAR) - Project status: OPEN, CLOSED, COMPLETED
+  • max_members (INT) - Maximum number of project members
+  • required_skills (TEXT, Nullable) - Required skills for project
+  • created_at (TIMESTAMP) - Project creation timestamp
+  • updated_at (TIMESTAMP) - Project update timestamp
+
+Relationships:
+  ├─ Belongs To: User (N:1 as owner)
+  ├─ Has Many: ProjectMemberships (1:N)
+  └─ Has Many: ProjectTasks (1:N)
+
+
+16. PROJECT_MEMBERSHIPS TABLE
+─────────────────────────────────────────────────────────────────────────────
+Purpose: Tracks project member associations and roles
+Columns:
+  • id (BIGINT, Primary Key)
+  • project_id (BIGINT, Foreign Key) → projects.id (CASCADE DELETE)
+  • user_id (BIGINT, Foreign Key) → users.id (CASCADE DELETE)
+  • role (VARCHAR) - Member role: OWNER, MEMBER, COLLABORATOR
+  • status (VARCHAR) - Membership status: PENDING, ACCEPTED, REJECTED
+  • joined_at (TIMESTAMP, Nullable) - When user joined project
+  • created_at (TIMESTAMP) - Record creation timestamp
+  • updated_at (TIMESTAMP) - Record update timestamp
+
+Relationships:
+  ├─ Belongs To: Project (N:1)
+  └─ Belongs To: User (N:1)
+
+
+17. PROJECT_TASKS TABLE
+─────────────────────────────────────────────────────────────────────────────
+Purpose: Stores tasks within projects
+Columns:
+  • id (BIGINT, Primary Key)
+  • project_id (BIGINT, Foreign Key) → projects.id (CASCADE DELETE)
+  • title (VARCHAR) - Task title
+  • status (ENUM) - Task status: PENDING, COMPLETED
+  • assigned_to (BIGINT, Foreign Key) → users.id (SET NULL on delete)
+  • created_at (TIMESTAMP) - Task creation timestamp
+  • updated_at (TIMESTAMP) - Task update timestamp
+
+Relationships:
+  ├─ Belongs To: Project (N:1)
+  └─ Belongs To: User (N:1 as assigned)
+
+
+================================================================================
+                        MODERATION TABLE
+================================================================================
+
+18. REPORTS TABLE
+─────────────────────────────────────────────────────────────────────────────
+Purpose: Stores content reports for moderation
+Columns:
+  • id (BIGINT, Primary Key)
+  • reporter_id (BIGINT, Foreign Key) → users.id (CASCADE DELETE)
+  • reported_id (BIGINT) - ID of reported entity (post, user, comment, etc.)
+  • type (VARCHAR) - Report type: POST, USER, COMMENT
+  • reason (TEXT) - Reason for report
+  • status (VARCHAR) - Report status: PENDING, RESOLVED, DISMISSED
+  • created_at (TIMESTAMP) - Report creation timestamp
+  • updated_at (TIMESTAMP) - Report update timestamp
+
+Relationships:
+  └─ Belongs To: User (N:1 as reporter)
+
+
+================================================================================
+                       LARAVEL SYSTEM TABLES
+================================================================================
+
+19. PERSONAL_ACCESS_TOKENS TABLE
+─────────────────────────────────────────────────────────────────────────────
+Purpose: Manages API tokens for user authentication
+Used by Laravel Sanctum for API authentication
+
+20. CACHE TABLE
+─────────────────────────────────────────────────────────────────────────────
+Purpose: Cache storage for application performance
+
+21. JOBS TABLE
+─────────────────────────────────────────────────────────────────────────────
+Purpose: Queue jobs storage for background task processing
+
+22. SESSIONS TABLE
+─────────────────────────────────────────────────────────────────────────────
+Purpose: Stores user session data
+
+23. PASSWORD_RESET_TOKENS TABLE
+─────────────────────────────────────────────────────────────────────────────
+Purpose: Stores password reset tokens for security
+
+
+================================================================================
+                      RELATIONSHIP DIAGRAM SUMMARY
+================================================================================
+
+User (Core Hub)
+├── Has One → Profile
+├── Has Many → Posts (as author)
+├── Has Many → Comments (as author)
+├── Has Many → Likes
+├── Has Many → Follows (as follower)
+├── Has Many → Follows (as following)
+├── Has Many → Connections (as sender)
+├── Has Many → Connections (as receiver)
+├── Has Many → Notifications
+├── Has Many → Projects (as owner)
+├── Has Many → ProjectMemberships
+├── Has Many → ChatMessages (as sender)
+├── Has Many → Reports (as reporter)
+└── Has Many → ProjectTasks (as assignee)
+
+Profile
+├── Belongs To → User
+├── Has Many → Skills
+├── Has Many → Certifications
+├── Has Many → Experiences
+└── Has Many → Publications
+
+Post
+├── Belongs To → User (as author)
+├── Has Many → Comments
+└── Has Many → Likes
+
+Project
+├── Belongs To → User (as owner)
+├── Has Many → ProjectMemberships
+└── Has Many → ProjectTasks
+
+
+================================================================================
+                      KEY CASCADING DELETE RULES
+================================================================================
+
+When a User is deleted:
+  • All associated Posts are deleted
+  • All Comments on posts are deleted
+  • All Likes are deleted
+  • All Follows records are deleted
+  • All Connections are deleted
+  • All Notifications are deleted
+  • All Projects owned are deleted
+  • All ProjectMemberships are deleted
+  • All ChatMessages sent are deleted
+  • All Reports submitted are deleted
+
+When a Profile is deleted (via User cascade):
+  • All associated Skills are deleted
+  • All Certifications are deleted
+  • All Experiences are deleted
+  • All Publications are deleted
+
+When a Post is deleted:
+  • All associated Comments are deleted
+  • All associated Likes are deleted
+
+When a Project is deleted:
+  • All ProjectMemberships are deleted
+  • All ProjectTasks are deleted
+
+When a Channel is deleted:
+  • All ChatMessages in channel are deleted
+
+
+================================================================================
+                          DATA INTEGRITY NOTES
+================================================================================
+
+1. Unique Constraints:
+   - users.email (Email uniqueness)
+   - channels.slug (Channel slug uniqueness)
+   - likes (user_id, post_id) - Prevents duplicate likes
+   - follows (follower_id, following_id) - Prevents duplicate follows
+   - connections (sender_id, receiver_id) - One request per user pair
+
+2. Foreign Key Constraints:
+   - All foreign keys enforce referential integrity
+   - Most use CASCADE DELETE for data cleanup
+   - ProjectTasks.assigned_to uses SET NULL to preserve task records
+
+3. Default Values:
+   - users.status = 'PENDING'
+   - posts.type = 'GENERAL'
+   - projects.type = 'ACADEMIC'
+   - projects.status = 'OPEN'
+   - likes.user_id, post_id = Unique constraint prevents duplicates
+   - connections.status = 'PENDING'
+   - project_memberships.role = 'MEMBER'
+   - project_memberships.status = 'PENDING'
+   - project_tasks.status = 'PENDING'
+   - reports.status = 'PENDING'
+   - notifications.is_read = false
+
+
+================================================================================
+                       TYPICAL DATA FLOWS
+================================================================================
+
+USER REGISTRATION & PROFILE SETUP:
+  1. User record created with PENDING status
+  2. Profile record created with user_id
+  3. Skills, Experiences, Certifications, Publications can be added
+
+CONNECTION WORKFLOW:
+  1. User A sends connection request to User B → Connection (PENDING)
+  2. User B accepts → Connection (ACCEPTED) + Notification created
+  3. Both users can now see each other in their connections
+
+PROJECT COLLABORATION:
+  1. User creates Project (becomes owner)
+  2. Project sends invitations → ProjectMemberships (PENDING)
+  3. Users accept invitations → ProjectMemberships (ACCEPTED)
+  4. Owner creates ProjectTasks and assigns to members
+  5. Members complete tasks → ProjectTasks (COMPLETED)
+
+CONTENT CREATION & ENGAGEMENT:
+  1. User creates Post
+  2. Other users can Like the Post → Like record created
+  3. Other users can Comment on Post → Comment record created
+  4. Post interactions trigger Notifications
+
+MODERATION:
+  1. User reports inappropriate content → Report created (PENDING)
+  2. Admin reviews report
+  3. Admin resolves or dismisses → Report status updated
+
+MESSAGING:
+  1. Channel created for communication
+  2. Users send ChatMessages to channel
+  3. Messages stored and retrievable
+
+
+================================================================================
+                          INDEX RECOMMENDATIONS
+================================================================================
+
+For better query performance, consider adding indexes on:
+  • posts.author_id
+  • comments.post_id, comments.author_id
+  • likes.user_id, likes.post_id
+  • follows.follower_id, follows.following_id
+  • connections.sender_id, connections.receiver_id
+  • connections.status
+  • notifications.user_id, notifications.is_read
+  • chat_messages.channel_id, chat_messages.sender_id
+  • projects.owner_id, projects.status
+  • project_memberships.project_id, project_memberships.user_id
+  • project_memberships.status
+  • reports.status, reports.type
+
+
+================================================================================
+                              END OF DOCUMENTATION
+================================================================================
